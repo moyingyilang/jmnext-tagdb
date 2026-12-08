@@ -38,3 +38,18 @@ dist/                  # 生成物，不进 git
 ## 许可
 
 数据部分 CC0-1.0；工具脚本 MIT。
+
+## 收件箱（2.5.0 贡献回传）
+
+- `worker/`：Cloudflare Worker，接收 App 上传的 `.jsonl.gz` 贡献包，校验后写入私有仓库 `inbox/<日期>/<sha256>.jsonl.gz`
+- `tools/pull_inbox.py`：维护者把包拉到本地
+- 私有数据仓库单独一个（默认 `moyingyilang/jmnext-tagdata`），本仓库只放结构与工具
+
+部署步骤（不绑卡）：
+
+1. `wrangler login`
+2. `wrangler kv namespace create INBOX_KV`，把 id 填进 `wrangler.toml`
+3. 建私有仓库，生成 **fine-grained PAT**（只给该仓库 Contents: Read/Write）
+4. `wrangler secret put GH_TOKEN`
+5. `wrangler deploy`
+6. App 里填 Worker URL（2.5.0 设置项）

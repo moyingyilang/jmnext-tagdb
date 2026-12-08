@@ -1,0 +1,19 @@
+name = "jmnext-tag-inbox"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# KV：去重 + 每 IP 每日限额
+[[kv_namespaces]]
+binding = "INBOX_KV"
+id = "REPLACE_WITH_YOUR_KV_ID"
+
+[vars]
+# 私有数据仓库
+GH_OWNER = "moyingyilang"
+GH_REPO = "jmnext-tagdata"
+# 仓库内的落盘目录前缀
+INBOX_PREFIX = "inbox"
+# 单包上限（字节）：4MB
+MAX_BYTES = "4194304"
+# 每 IP 每天最多提交数
+DAILY_LIMIT = "10"
