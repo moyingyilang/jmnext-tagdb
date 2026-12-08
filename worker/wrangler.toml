@@ -5,7 +5,7 @@ compatibility_date = "2026-01-01"
 # KV：去重 + 每 IP 每日限额
 [[kv_namespaces]]
 binding = "INBOX_KV"
-id = "REPLACE_WITH_YOUR_KV_ID"
+id = "161ef15bd6984f51bc4fc9093e49cde6"
 
 [vars]
 # 私有数据仓库
