@@ -58,6 +58,16 @@ export default {
       return json({ ok: false, error: "too_large", maxBytes }, 413);
     }
 
+    // 随机去重码（客户端生成，不是设备指纹）：用于限制同一客户端的上传频率
+    const clientCode = (req.headers.get("x-client-code") || "").slice(0, 64);
+    if (clientCode) {
+      const ck = `client:${clientCode}`;
+      const last = Number((await env.INBOX_KV.get(ck)) || 0);
+      if (Date.now() - last < 30 * 60 * 1000) {
+        return json({ ok: false, error: "client_rate_limited" }, 429);
+      }
+    }
+
     const digest = await sha256Hex(body);
     if (await env.INBOX_KV.get(`seen:${digest}`)) {
       return json({ ok: false, error: "duplicate", sha256: digest }, 409);
@@ -90,6 +100,7 @@ export default {
     // 落盘成功才记账，失败不占额度
     await env.INBOX_KV.put(key, String(used + 1), { expirationTtl: 172800 });
     await env.INBOX_KV.put(`seen:${digest}`, "1");
+    if (clientCode) await env.INBOX_KV.put(`client:${clientCode}`, String(Date.now()));
     return json({ ok: true, sha256: digest, path });
   },
 };
