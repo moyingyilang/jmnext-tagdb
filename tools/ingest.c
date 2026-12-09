@@ -1,0 +1,191 @@
+// 把 inbox/ 下的贡献包（jsonl.gz）汇总成标签种子。
+//
+// 输出两种东西：
+//   1) seed.sql   —— 一行一个 canonical（按出现次数从高到低），供人审阅/翻译
+//   2) links.sql  —— 可选的 tag / tag_name / tag_link 完整 SQL（--links 指定路径时生成）
+//
+// 为什么不自动翻译：项目规则明确「不自动翻译、不自动归并」。这里只产出原文与频次，
+// 译名由人补；频次用来决定先翻哪些。
+//
+// 编译：make ingest
+// 用法：./ingest /tmp/jm-inbox seed.sql --links links.sql --source jm
+
+#define _GNU_SOURCE
+#include <cjson/cJSON.h>
+#include <openssl/sha.h>
+#include <sqlite3.h>
+#include <zlib.h>
+
+#include <ctype.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <dirent.h>
+
+static sqlite3 *db;
+
+static void die(const char *m) {
+    fprintf(stderr, "%s\n", m);
+    exit(1);
+}
+
+static void exec_sql(const char *sql) {
+    char *err = NULL;
+    if (sqlite3_exec(db, sql, NULL, NULL, &err) != SQLITE_OK) die(err ? err : "sqlite error");
+}
+
+static char *json_escape(const char *s) {
+    size_t cap = strlen(s) * 2 + 8, o = 0;
+    char *out = malloc(cap);
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+        if (o + 8 > cap) { cap *= 2; out = realloc(out, cap); }
+        if (*p == '\'' ) { out[o++] = '\''; out[o++] = '\''; }
+        else if (*p == '\\') { out[o++] = '\\'; out[o++] = '\\'; }
+        else if (*p == '\n') { out[o++] = '\\'; out[o++] = 'n'; }
+        else if (*p == '\r') { out[o++] = '\\'; out[o++] = 'r'; }
+        else out[o++] = (char)*p;
+    }
+    out[o] = 0;
+    return out;
+}
+
+static void add_work(const char *aid, cJSON *tags) {
+    cJSON *t;
+    cJSON_ArrayForEach(t, tags) {
+        if (!cJSON_IsString(t) || !t->valuestring[0]) continue;
+        sqlite3_stmt *q;
+        exec_sql("BEGIN");
+        if (sqlite3_prepare_v2(db, "INSERT OR IGNORE INTO works(aid,tag) VALUES(?1,?2)", -1, &q, NULL) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, aid, -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(q, 2, t->valuestring, -1, SQLITE_TRANSIENT);
+            sqlite3_step(q);
+            sqlite3_finalize(q);
+        }
+        exec_sql("COMMIT");
+    }
+}
+
+static void load_pack(const char *path) {
+    gzFile gz = gzopen(path, "rb");
+    if (!gz) { fprintf(stderr, "跳过（打不开）%s\n", path); return; }
+    char line[1 << 20];
+    while (gzgets(gz, line, sizeof line)) {
+        size_t L = strlen(line);
+        while (L && (line[L - 1] == '\n' || line[L - 1] == '\r')) line[--L] = 0;
+        if (!L) continue;
+        cJSON *obj = cJSON_Parse(line);
+        if (!obj) continue;
+        cJSON *aid = cJSON_GetObjectItem(obj, "aid");
+        cJSON *tags = cJSON_GetObjectItem(obj, "tags");
+        if (cJSON_IsString(aid) && cJSON_IsArray(tags)) add_work(aid->valuestring, tags);
+        cJSON_Delete(obj);
+    }
+    gzclose(gz);
+}
+
+static void sha1_hex(const char *s, char out[41]) {
+    unsigned char d[20];
+    SHA1((const unsigned char *)s, strlen(s), d);
+    for (int i = 0; i < 20; i++) sprintf(out + i * 2, "%02x", d[i]);
+    out[40] = 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc < 3) {
+        fprintf(stderr, "用法: %s <inbox目录> <seed.sql输出> [--links links.sql] [--source jm]\n", argv[0]);
+        return 2;
+    }
+    const char *dir = argv[1], *seed_out = argv[2], *links_out = NULL, *source = "jm";
+    for (int i = 3; i < argc; i++) {
+        if (!strcmp(argv[i], "--links") && i + 1 < argc) links_out = argv[++i];
+        else if (!strcmp(argv[i], "--source") && i + 1 < argc) source = argv[++i];
+    }
+
+    sqlite3_open(":memory:", &db);
+    exec_sql("CREATE TABLE works(aid TEXT, tag TEXT, PRIMARY KEY(aid,tag));");
+
+    DIR *d = opendir(dir);
+    if (!d) die("打不开目录");
+    struct dirent *de;
+    int packs = 0;
+    while ((de = readdir(d)) != NULL) {
+        size_t L = strlen(de->d_name);
+        if (L > 9 && !strcmp(de->d_name + L - 9, ".jsonl.gz")) {
+            char path[1024];
+            snprintf(path, sizeof path, "%s/%s", dir, de->d_name);
+            load_pack(path);
+            packs++;
+        }
+    }
+    closedir(d);
+
+    // 频次
+    exec_sql("CREATE TABLE freq(tag TEXT PRIMARY KEY, n INTEGER);"
+             "INSERT INTO freq(tag,n) SELECT tag, COUNT(*) FROM works GROUP BY tag;");
+    long works = 0, tags = 0, links = 0;
+    sqlite3_stmt *q;
+    sqlite3_prepare_v2(db, "SELECT COUNT(DISTINCT aid), COUNT(*) FROM works", -1, &q, NULL);
+    if (sqlite3_step(q) == SQLITE_ROW) { works = sqlite3_column_int64(q, 0); links = sqlite3_column_int64(q, 1); }
+    sqlite3_finalize(q);
+    sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM freq", -1, &q, NULL);
+    if (sqlite3_step(q) == SQLITE_ROW) tags = sqlite3_column_int64(q, 0);
+    sqlite3_finalize(q);
+
+    FILE *sf = fopen(seed_out, "w");
+    if (!sf) die("写不了 seed");
+    fprintf(sf, "-- JM 源（默认源）标签种子 —— 由 tools/ingest.c 生成，不要手改\n");
+    fprintf(sf, "-- 来源：%d 个贡献包，%ld 个作品，%ld 条作品-标签，%ld 个去重标签\n", packs, works, links, tags);
+    fprintf(sf, "-- 注释里的数字是该标签出现的作品数，用于决定先补哪些译名\n");
+    fprintf(sf, "-- 译名/别名请写在 sources/jm/names.sql（不自动翻译，项目规则）\n\n");
+    sqlite3_prepare_v2(db, "SELECT tag, n FROM freq ORDER BY n DESC, tag COLLATE BINARY", -1, &q, NULL);
+    while (sqlite3_step(q) == SQLITE_ROW) {
+        const char *tag = (const char *)sqlite3_column_text(q, 0);
+        long n = sqlite3_column_int64(q, 1);
+        char keybuf[1024], id[41];
+        snprintf(keybuf, sizeof keybuf, "%s%s", source, tag);
+        sha1_hex(keybuf, id);
+        char *esc = json_escape(tag);
+        fprintf(sf, "INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('%s','%s','other');  -- %ld\n", id, esc, n);
+        fprintf(sf, "INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('%s','raw','%s');\n", id, esc);
+        free(esc);
+    }
+    sqlite3_finalize(q);
+    fclose(sf);
+
+    if (links_out) {
+        FILE *lf = fopen(links_out, "w");
+        if (!lf) die("写不了 links");
+        fprintf(lf, "-- 由 tools/ingest.c 生成，不要手改；重新采集后重跑即可\n");
+        fprintf(lf, "-- %ld 个作品，%ld 个标签\n\n", works, tags);
+        sqlite3_prepare_v2(db, "SELECT tag, n FROM freq ORDER BY tag COLLATE BINARY", -1, &q, NULL);
+        while (sqlite3_step(q) == SQLITE_ROW) {
+            const char *tag = (const char *)sqlite3_column_text(q, 0);
+            char keybuf[1024];
+            snprintf(keybuf, sizeof keybuf, "%s%s", source, tag);
+            char id[41];
+            sha1_hex(keybuf, id);
+            (void)id;  // tag 本身在 seed.sql 里
+        }
+        fprintf(lf, "\n");
+        sqlite3_prepare_v2(db, "SELECT w.aid, f.tag FROM works w JOIN freq f ON f.tag=w.tag ORDER BY w.aid", -1, &q, NULL);
+        while (sqlite3_step(q) == SQLITE_ROW) {
+            const char *aid = (const char *)sqlite3_column_text(q, 0);
+            const char *tag = (const char *)sqlite3_column_text(q, 1);
+            char keybuf[1024], id[41];
+            snprintf(keybuf, sizeof keybuf, "%s%s", source, tag);
+            sha1_hex(keybuf, id);
+            char *esc = json_escape(tag);
+            fprintf(lf, "INSERT OR IGNORE INTO tag_link(aid,tag_id,raw) VALUES('%s','%s','%s');\n", aid, id, esc);
+            free(esc);
+        }
+        sqlite3_finalize(q);
+        fclose(lf);
+        printf("已写 %s\n", links_out);
+    }
+
+    printf("包 %d 个｜作品 %ld｜标签 %ld｜作品-标签 %ld\n", packs, works, tags, links);
+    printf("已写 %s\n", seed_out);
+    sqlite3_close(db);
+    return 0;
+}

@@ -53,3 +53,24 @@ dist/                  # 生成物，不进 git
 4. `wrangler secret put GH_TOKEN`
 5. `wrangler deploy`
 6. App 里填 Worker URL（2.5.0 设置项）
+
+## 收件箱处理流程（主动采集与用户回传共用）
+
+```sh
+# 1) 拉包（私有仓库 → 本地）
+GH_TOKEN=... python3 tools/pull_inbox.py --repo moyingyilang/jmnext-tagdata --out /tmp/jm-inbox
+
+# 2) 汇总成种子 SQL（一行一个标签，注释里是出现次数）
+make -C tools ingest
+tools/ingest /tmp/jm-inbox sources/jm/seed.sql --links sources/jm/links.sql
+
+# 3) 构建并自检
+tools/build_db.sh dist
+sqlite3 dist/jm.sqlite3 "select count(*) from tag; select count(*) from tag_link;"
+```
+
+规则：
+
+- `seed.sql` / `links.sql` **由脚本生成，不要手改**；重采集后重跑即可
+- 译名/别名写在 `sources/jm/names.sql`（人工维护，不自动翻译、不自动归并）
+- 当前策略：App 先显示源站原文（`tag_name.raw`），译名等人工补齐后再发版
