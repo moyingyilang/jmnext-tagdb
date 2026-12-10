@@ -72,5 +72,7 @@ sqlite3 dist/jm.sqlite3 "select count(*) from tag; select count(*) from tag_link
 规则：
 
 - `seed.sql` / `links.sql` **由脚本生成，不要手改**；重采集后重跑即可
+- 两个文件都是**只追加**：已有行不重排、不重写，重跑两次结果不变（幂等），git diff 只有新增
+- 提交用普通 `git push`，从不 force push
 - 译名/别名写在 `sources/jm/names.sql`（人工维护，不自动翻译、不自动归并）
 - 当前策略：App 先显示源站原文（`tag_name.raw`），译名等人工补齐后再发版

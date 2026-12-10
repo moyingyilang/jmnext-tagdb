@@ -84,6 +84,66 @@ static void load_pack(const char *path) {
     gzclose(gz);
 }
 
+
+// 从已有文件里读出已存在的 id / 关联，保证重跑只追加新内容（增量），
+// 不重排、不重写已有行，git diff 才干净、也不会和别人的提交打架。
+static void load_existing(const char *seed_path, const char *links_path) {
+    exec_sql("CREATE TABLE IF NOT EXISTS existing_tag(id TEXT PRIMARY KEY);"
+             "CREATE TABLE IF NOT EXISTS existing_link(aid TEXT, tag_id TEXT, PRIMARY KEY(aid,tag_id));");
+    if (seed_path) {
+        FILE *f = fopen(seed_path, "r");
+        if (f) {
+            char line[4096];
+            while (fgets(line, sizeof line, f)) {
+                char *p = strstr(line, "INSERT OR IGNORE INTO tag(");
+                if (!p) continue;
+                char *q = strchr(p, '(');
+                char *v = strstr(line, "VALUES('");
+                if (!v) continue;
+                v += 8;
+                char *end = strchr(v, '\'');
+                if (!end) continue;
+                *end = 0;
+                sqlite3_stmt *st;
+                if (sqlite3_prepare_v2(db, "INSERT OR IGNORE INTO existing_tag(id) VALUES(?1)", -1, &st, NULL) == SQLITE_OK) {
+                    sqlite3_bind_text(st, 1, v, -1, SQLITE_TRANSIENT);
+                    sqlite3_step(st);
+                    sqlite3_finalize(st);
+                }
+                (void)q;
+            }
+            fclose(f);
+        }
+    }
+    if (links_path) {
+        FILE *f = fopen(links_path, "r");
+        if (f) {
+            char line[4096];
+            while (fgets(line, sizeof line, f)) {
+                if (!strstr(line, "INSERT OR IGNORE INTO tag_link(")) continue;
+                char *v = strstr(line, "VALUES('");
+                if (!v) continue;
+                v += 8;
+                char *c1 = strchr(v, '\'');
+                if (!c1) continue;
+                char *id_start = c1 + 3;   // 跳过 ',' 后进入 tag_id
+                char *id_end = strchr(id_start, '\'');
+                if (!id_end) continue;
+                *id_end = 0;
+                *c1 = 0;
+                sqlite3_stmt *st;
+                if (sqlite3_prepare_v2(db, "INSERT OR IGNORE INTO existing_link(aid,tag_id) VALUES(?1,?2)", -1, &st, NULL) == SQLITE_OK) {
+                    sqlite3_bind_text(st, 1, v, -1, SQLITE_TRANSIENT);
+                    sqlite3_bind_text(st, 2, id_start, -1, SQLITE_TRANSIENT);
+                    sqlite3_step(st);
+                    sqlite3_finalize(st);
+                }
+            }
+            fclose(f);
+        }
+    }
+}
+
 static void sha1_hex(const char *s, char out[41]) {
     unsigned char d[20];
     SHA1((const unsigned char *)s, strlen(s), d);
@@ -132,12 +192,22 @@ int main(int argc, char **argv) {
     if (sqlite3_step(q) == SQLITE_ROW) tags = sqlite3_column_int64(q, 0);
     sqlite3_finalize(q);
 
-    FILE *sf = fopen(seed_out, "w");
+    load_existing(seed_out, links_out);
+    long new_tags = 0, new_links = 0;
+    int seed_fresh = 0;
+    {
+        FILE *tf = fopen(seed_out, "r");
+        if (tf) { fseek(tf, 0, SEEK_END); seed_fresh = ftell(tf) == 0; fclose(tf); }
+        else seed_fresh = 1;
+    }
+    FILE *sf = fopen(seed_out, "a");
     if (!sf) die("写不了 seed");
-    fprintf(sf, "-- JM 源（默认源）标签种子 —— 由 tools/ingest.c 生成，不要手改\n");
-    fprintf(sf, "-- 来源：%d 个贡献包，%ld 个作品，%ld 条作品-标签，%ld 个去重标签\n", packs, works, links, tags);
-    fprintf(sf, "-- 注释里的数字是该标签出现的作品数，用于决定先补哪些译名\n");
-    fprintf(sf, "-- 译名/别名请写在 sources/jm/names.sql（不自动翻译，项目规则）\n\n");
+    if (seed_fresh) {
+        fprintf(sf, "-- JM 源（默认源）标签种子 —— 由 tools/ingest.c 生成，不要手改\n");
+        fprintf(sf, "-- 本文件只追加新标签，重跑不会重排已有行\n");
+        fprintf(sf, "-- 注释里的数字是该标签出现的作品数，用于决定先补哪些译名\n");
+        fprintf(sf, "-- 译名/别名请写在 sources/jm/names.sql（不自动翻译，项目规则）\n\n");
+    }
     sqlite3_prepare_v2(db, "SELECT tag, n FROM freq ORDER BY n DESC, tag COLLATE BINARY", -1, &q, NULL);
     while (sqlite3_step(q) == SQLITE_ROW) {
         const char *tag = (const char *)sqlite3_column_text(q, 0);
@@ -145,29 +215,35 @@ int main(int argc, char **argv) {
         char keybuf[1024], id[41];
         snprintf(keybuf, sizeof keybuf, "%s%s", source, tag);
         sha1_hex(keybuf, id);
-        char *esc = json_escape(tag);
-        fprintf(sf, "INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('%s','%s','other');  -- %ld\n", id, esc, n);
-        fprintf(sf, "INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('%s','raw','%s');\n", id, esc);
-        free(esc);
+        sqlite3_stmt *chk;
+        int exists = 0;
+        if (sqlite3_prepare_v2(db, "SELECT 1 FROM existing_tag WHERE id=?1", -1, &chk, NULL) == SQLITE_OK) {
+            sqlite3_bind_text(chk, 1, id, -1, SQLITE_TRANSIENT);
+            exists = sqlite3_step(chk) == SQLITE_ROW;
+            sqlite3_finalize(chk);
+        }
+        if (!exists) {
+            char *esc = json_escape(tag);
+            fprintf(sf, "INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('%s','%s','other');  -- %ld\n", id, esc, n);
+            fprintf(sf, "INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('%s','raw','%s');\n", id, esc);
+            free(esc);
+            new_tags++;
+        }
     }
     sqlite3_finalize(q);
     fclose(sf);
 
     if (links_out) {
-        FILE *lf = fopen(links_out, "w");
+        int fresh = 0;
+        FILE *tf = fopen(links_out, "r");
+        if (tf) { fseek(tf, 0, SEEK_END); fresh = ftell(tf) == 0; fclose(tf); }
+        else fresh = 1;
+        FILE *lf = fopen(links_out, "a");
         if (!lf) die("写不了 links");
-        fprintf(lf, "-- 由 tools/ingest.c 生成，不要手改；重新采集后重跑即可\n");
-        fprintf(lf, "-- %ld 个作品，%ld 个标签\n\n", works, tags);
-        sqlite3_prepare_v2(db, "SELECT tag, n FROM freq ORDER BY tag COLLATE BINARY", -1, &q, NULL);
-        while (sqlite3_step(q) == SQLITE_ROW) {
-            const char *tag = (const char *)sqlite3_column_text(q, 0);
-            char keybuf[1024];
-            snprintf(keybuf, sizeof keybuf, "%s%s", source, tag);
-            char id[41];
-            sha1_hex(keybuf, id);
-            (void)id;  // tag 本身在 seed.sql 里
+        if (fresh) {
+            fprintf(lf, "-- 由 tools/ingest.c 生成，不要手改\n");
+            fprintf(lf, "-- 只追加新的 aid↔tag 关联；重跑不会重写已有行\n\n");
         }
-        fprintf(lf, "\n");
         sqlite3_prepare_v2(db, "SELECT w.aid, f.tag FROM works w JOIN freq f ON f.tag=w.tag ORDER BY w.aid", -1, &q, NULL);
         while (sqlite3_step(q) == SQLITE_ROW) {
             const char *aid = (const char *)sqlite3_column_text(q, 0);
@@ -175,17 +251,27 @@ int main(int argc, char **argv) {
             char keybuf[1024], id[41];
             snprintf(keybuf, sizeof keybuf, "%s%s", source, tag);
             sha1_hex(keybuf, id);
-            char *esc = json_escape(tag);
-            fprintf(lf, "INSERT OR IGNORE INTO tag_link(aid,tag_id,raw) VALUES('%s','%s','%s');\n", aid, id, esc);
-            free(esc);
+            sqlite3_stmt *chk;
+            int exists = 0;
+            if (sqlite3_prepare_v2(db, "SELECT 1 FROM existing_link WHERE aid=?1 AND tag_id=?2", -1, &chk, NULL) == SQLITE_OK) {
+                sqlite3_bind_text(chk, 1, aid, -1, SQLITE_TRANSIENT);
+                sqlite3_bind_text(chk, 2, id, -1, SQLITE_TRANSIENT);
+                exists = sqlite3_step(chk) == SQLITE_ROW;
+                sqlite3_finalize(chk);
+            }
+            if (!exists) {
+                char *esc = json_escape(tag);
+                fprintf(lf, "INSERT OR IGNORE INTO tag_link(aid,tag_id,raw) VALUES('%s','%s','%s');\n", aid, id, esc);
+                free(esc);
+                new_links++;
+            }
         }
         sqlite3_finalize(q);
         fclose(lf);
         printf("已写 %s\n", links_out);
     }
 
-    printf("包 %d 个｜作品 %ld｜标签 %ld｜作品-标签 %ld\n", packs, works, tags, links);
-    printf("已写 %s\n", seed_out);
+    printf("增量：新增标签 %ld，新增关联 %ld；输出 %s\n", new_tags, new_links, seed_out);
     sqlite3_close(db);
     return 0;
 }
