@@ -201,8 +201,10 @@ static const Alias ALIAS[] = {
     {"sex", "性爱"}, {"SEX", "性爱"}, {"futa", "扶他"},
     {"bbw", "BBW"}, {"BBW", "BBW"}, {"ts", "TS"}, {"TS", "TS"},
     {"sm", "SM"}, {"SM", "SM"}, {"jk", "JK"}, {"JK", "JK"},
-    {"ol", "OL"}, {"OL", "OL"}, {"vaginal", "阴道性交"},
+    {"ol", "OL"}, {"OL", "OL"},
     {"girl", "女孩"}, {"apparel", "服饰"},
+    // 12 部作品全部同时带「出產」，11 部带「懷孕」→ 这里指经阴道分娩，不是「阴道性交」
+    {"vaginal", "顺产"},
 };
 
 static const char *lookup_alias(const char *canon) {
@@ -440,16 +442,8 @@ int main(int argc, char **argv) {
         rows[i].resolved = (existing != NULL) || (alias != NULL) || eh_hit;
     }
 
-    // 2) 同名冲突：作品数最多的那条保留译名，其余不进 names.tsv（显示原文）
-    int *winner = xmalloc(sizeof(int) * (size_t)g_ntags);
-    for (int i = 0; i < g_ntags; i++) winner[i] = i;
-    for (int i = 0; i < g_ntags; i++) {
-        int best = i;
-        for (int j = 0; j < g_ntags; j++) {
-            if (!strcmp(rows[i].name, rows[j].name) && rows[j].count > rows[best].count) best = j;
-        }
-        winner[i] = best;
-    }
+    // 2) 同名**不算冲突**：同一个中文名可以对应多个 canonical（NTR/ntr、CG/cg 这类
+    //    大小写或异体写法就是同一个概念），一条都不排除。
 
     // 3) 写 names.tsv / review.tsv / problems.tsv
     char names_tmp[1024];
@@ -463,8 +457,6 @@ int main(int argc, char **argv) {
 
     int named_n = 0, prob_n = 0;
     for (int i = 0; i < g_ntags; i++) {
-        int collided = winner[i] != i;
-
         char reasons[256] = "", hint[128] = "";
         if (has_separator(rows[i].canon)) {
             snprintf(reasons, sizeof reasons, "含分隔符（多条标签被塞进一条）");
@@ -476,20 +468,8 @@ int main(int argc, char **argv) {
             snprintf(reasons, sizeof reasons, "过长");
             snprintf(hint, sizeof hint, "检查是否被拼接");
         }
-        if (collided) {
-            if (reasons[0]) strncat(reasons, "；", sizeof reasons - strlen(reasons) - 1);
-            strncat(reasons, "与另一条标签译名相同", sizeof reasons - strlen(reasons) - 1);
-            if (!hint[0]) snprintf(hint, sizeof hint, "合并两条，或给其中一条换说法");
-        }
-
-        char note[512] = "";
-        if (collided) snprintf(note, sizeof note, "同名冲突，本条暂不译（显示原文）");
-        if (reasons[0])
-            fprintf(fr, "%d\t%s\t%s\t%s\t%s；%s\n", rows[i].count, rows[i].canon, rows[i].name,
-                    rows[i].src, note, reasons);
-        else
-            fprintf(fr, "%d\t%s\t%s\t%s\t%s\n", rows[i].count, rows[i].canon, rows[i].name,
-                    rows[i].src, note);
+        fprintf(fr, "%d\t%s\t%s\t%s\t%s\n", rows[i].count, rows[i].canon, rows[i].name,
+                rows[i].src, reasons);
 
         if (reasons[0]) {
             char aids[1024] = "";
@@ -513,10 +493,8 @@ int main(int argc, char **argv) {
             prob_n++;
         }
 
-        if (!collided) {
-            fprintf(fn, "%s\t%s\n", rows[i].id, rows[i].name);
-            named_n++;
-        }
+        fprintf(fn, "%s\t%s\n", rows[i].id, rows[i].name);
+        named_n++;
     }
     fclose(fn);
     fclose(fr);

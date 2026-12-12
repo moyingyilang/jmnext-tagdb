@@ -12,14 +12,17 @@ CREATE TABLE IF NOT EXISTS tag (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tag_canonical ON tag(canonical);
 
--- 显示名 / 别名：同一 locale 内唯一，保证「一个显示名只有一个命中」
+-- 显示名 / 别名。
+-- **同名不是冲突**：同一个中文名可以对应多个 canonical（NTR/ntr、CG/cg、凌辱/淩辱 这类
+-- 大小写或异体写法就是同一个概念）。所以这里只做普通索引，不加唯一约束；
+-- 点哪个标签送出去的仍是各自的 canonical。
 CREATE TABLE IF NOT EXISTS tag_name (
     tag_id TEXT NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
     locale TEXT NOT NULL,                -- zh-CN / zh-TW / ja / en / raw
     name   TEXT NOT NULL,
     PRIMARY KEY (tag_id, locale)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tag_name_unique ON tag_name(locale, name);
+CREATE INDEX IF NOT EXISTS idx_tag_name_lookup ON tag_name(locale, name);
 
 -- 作品 ↔ 标签：aid 是源站作品 id；raw 保留接口原文，归并错了可以回放
 CREATE TABLE IF NOT EXISTS tag_link (
