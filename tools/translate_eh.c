@@ -461,7 +461,8 @@ int main(int argc, char **argv) {
         if (has_separator(rows[i].canon)) {
             snprintf(reasons, sizeof reasons, "含分隔符（多条标签被塞进一条）");
             snprintf(hint, sizeof hint, "入库前拆开");
-        } else if (all_latin(rows[i].canon) && !known_latin(rows[i].canon) && !rows[i].resolved) {
+        } else if (all_latin(rows[i].canon) && !known_latin(rows[i].canon) &&
+                   (!rows[i].resolved || !strcmp(rows[i].name, rows[i].canon))) {
             snprintf(reasons, sizeof reasons, "纯拉丁标签，EH 与词表都没命中");
             snprintf(hint, sizeof hint, "保留原文，等人工确认");
         } else if (strlen(rows[i].canon) > 30) {
