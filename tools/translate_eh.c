@@ -119,8 +119,18 @@ static char *simplify(const char *in) {
 // ---------- 字符串表（开放寻址） ----------
 
 typedef struct { const char *key; const char *val; } Entry;
-static Entry g_by_zh[MAP_CAP];
-static Entry g_by_key[MAP_CAP];
+typedef struct { Entry *e; unsigned cap; } Map;
+
+static Map g_by_zh;   // EH 中文名 → 自身
+static Map g_by_key;  // EH 英文 key → 中文名
+static Map g_by_db;   // Danbooru 英文标签 → 中文名
+static Map g_by_pv;   // Pixiv 标签（英/日）→ 中文名
+
+static void map_init(Map *m, unsigned cap) {   // cap 必须 2 的幂
+    m->e = calloc(cap, sizeof(Entry));
+    if (!m->e) { fprintf(stderr, "oom\n"); exit(1); }
+    m->cap = cap;
+}
 
 static unsigned hash(const char *s) {
     unsigned h = 2166136261u;
@@ -128,21 +138,41 @@ static unsigned hash(const char *s) {
     return h;
 }
 
-static void map_put(Entry *tbl, const char *k, const char *v) {
-    unsigned i = hash(k) & (MAP_CAP - 1);
-    for (int n = 0; n < MAP_CAP; n++, i = (i + 1) & (MAP_CAP - 1)) {
-        if (!tbl[i].key) { tbl[i].key = k; tbl[i].val = v; return; }
-        if (!strcmp(tbl[i].key, k)) return;   // 先到先得
+static void map_put(Map *m, const char *k, const char *v) {
+    unsigned i = hash(k) & (m->cap - 1);
+    for (unsigned n = 0; n < m->cap; n++, i = (i + 1) & (m->cap - 1)) {
+        if (!m->e[i].key) { m->e[i].key = k; m->e[i].val = v; return; }
+        if (!strcmp(m->e[i].key, k)) return;   // 先到先得（字典按词频降序，先来的更常用）
     }
 }
 
-static const char *map_get(Entry *tbl, const char *k) {
-    unsigned i = hash(k) & (MAP_CAP - 1);
-    for (int n = 0; n < MAP_CAP; n++, i = (i + 1) & (MAP_CAP - 1)) {
-        if (!tbl[i].key) return NULL;
-        if (!strcmp(tbl[i].key, k)) return tbl[i].val;
+static const char *map_get(Map *m, const char *k) {
+    unsigned i = hash(k) & (m->cap - 1);
+    for (unsigned n = 0; n < m->cap; n++, i = (i + 1) & (m->cap - 1)) {
+        if (!m->e[i].key) return NULL;
+        if (!strcmp(m->e[i].key, k)) return m->e[i].val;
     }
     return NULL;
+}
+
+static void load_dict_tsv(Map *m, const char *path) {
+    FILE *f = fopen(path, "r");
+    if (!f) { fprintf(stderr, "提示：没有 %s（可跑 tools/fetch_dicts.sh）\n", path); return; }
+    char line[1024];
+    int n = 0;
+    while (fgets(line, sizeof line, f)) {
+        char *tab = strchr(line, '\t');
+        if (!tab) continue;
+        *tab = 0;
+        char *zh = tab + 1;
+        size_t L = strcspn(zh, "\r\n");
+        zh[L] = 0;
+        if (!line[0] || !zh[0]) continue;
+        map_put(m, xstrdup(line), xstrdup(zh));
+        n++;
+    }
+    fclose(f);
+    fprintf(stderr, "词典 %s：%d 条\n", path, n);
 }
 
 // ---------- HTML 去标签 + 实体 ----------
@@ -203,9 +233,26 @@ static const Alias ALIAS[] = {
     {"sm", "SM"}, {"SM", "SM"}, {"jk", "JK"}, {"JK", "JK"},
     {"ol", "OL"}, {"OL", "OL"},
     {"girl", "女孩"}, {"apparel", "服饰"},
-    // 12 部作品全部同时带「出產」，11 部带「懷孕」→ 这里指经阴道分娩，不是「阴道性交」
-    {"vaginal", "顺产"},
+    {"vaginal", "阴道性交"},
 };
+
+// 字典能命中、但直接采用会译错的标签（语义可疑或缩写）。
+// 这些一律保留原文并进问题清单，附上字典给出的候选，等人工定。
+typedef struct { const char *ours; const char *note; } Doubtful;
+static const Doubtful DOUBTFUL[] = {
+    {"gang", "Danbooru 给「不良集团」，但本库只有 1 部，疑似 gangbang（轮奸）缩写"},
+    {"low", "Pixiv 给「低」，词义不明确，疑似画质/视角缩写"},
+    {"multiple", "Pixiv 给「多数」，疑似 multiple partners/penises 的截断"},
+    {"full-packaged", "EH 有 full-packaged futanari = 有蛋扶她，本条疑似截断"},
+    {"ntl", "无词典命中，疑似 NTR 拼错"},
+    {"Byron", "无词典命中，疑似画师/人名"},
+};
+
+static const char *lookup_doubt(const char *canon, const char **note) {
+    for (size_t i = 0; i < sizeof DOUBTFUL / sizeof DOUBTFUL[0]; i++)
+        if (!strcmp(DOUBTFUL[i].ours, canon)) { *note = DOUBTFUL[i].note; return canon; }
+    return NULL;
+}
 
 static const char *lookup_alias(const char *canon) {
     for (size_t i = 0; i < sizeof ALIAS / sizeof ALIAS[0]; i++)
@@ -347,9 +394,9 @@ static void load_eh(const char *path) {
             char *simp = simplify(plain);
             free(plain);
             if (!simp[0]) { free(simp); continue; }
-            map_put(g_by_zh, xstrdup(simp), xstrdup(simp));   // 中文名 → 自身
+            map_put(&g_by_zh, xstrdup(simp), xstrdup(simp));   // 中文名 → 自身
             nzh++;
-            if (!is_meta) { map_put(g_by_key, xstrdup(it->string), xstrdup(simp)); nkey++; }
+            if (!is_meta) { map_put(&g_by_key, xstrdup(it->string), xstrdup(simp)); nkey++; }
             free(simp);
         }
     }
@@ -400,14 +447,21 @@ int main(int argc, char **argv) {
     if (argc > 6) g_ehdb = argv[6];
     if (argc > 7) g_t2s_path = argv[7];
 
+    map_init(&g_by_zh, 1u << 18);
+    map_init(&g_by_key, 1u << 14);
+    map_init(&g_by_db, 1u << 20);
+    map_init(&g_by_pv, 1u << 19);
+
     load_t2s(g_t2s_path);
     load_seed(argv[1]);
     load_names(argv[3]);
     if (strcmp(argv[2], "-")) load_links(argv[2]);
     load_eh(g_ehdb);
+    load_dict_tsv(&g_by_db, ".cache/danbooru.tsv");
+    load_dict_tsv(&g_by_pv, ".cache/pixiv.tsv");
 
     // 1) 逐条定名
-    typedef struct { const char *id, *canon, *name, *src; int count; int eh; int resolved; } Row;
+    typedef struct { const char *id, *canon, *name, *src; int count; int eh; int resolved; int doubt; const char *dnote; } Row;
     Row *rows = xmalloc(sizeof(Row) * (size_t)g_ntags);
     for (int i = 0; i < g_ntags; i++) {
         const char *canon = g_tags[i].canon;
@@ -416,19 +470,28 @@ int main(int argc, char **argv) {
         static char src[64];
         const char *existing = named_get(g_tags[i].id);
         int eh_hit = 0;
-        const char *hit_zh = map_get(g_by_zh, simp);
+        const char *hit_zh = map_get(&g_by_zh, simp);
         if (hit_zh) eh_hit = 1;
         const char *key = lookup_keymap(canon);
         if (!key) key = lookup_keymap(simp);
-        const char *hit_key = key ? map_get(g_by_key, key) : NULL;
+        const char *hit_key = key ? map_get(&g_by_key, key) : NULL;
         if (hit_key) eh_hit = 1;
         const char *alias = lookup_alias(canon);
         if (!alias) alias = lookup_alias(simp);
+        const char *hit_db = map_get(&g_by_db, canon);
+        if (!hit_db) hit_db = map_get(&g_by_db, simp);
+        const char *hit_pv = hit_db ? NULL : map_get(&g_by_pv, canon);
+        if (!hit_pv && !hit_db) hit_pv = map_get(&g_by_pv, simp);
 
-        if (existing) { name = existing; snprintf(src, sizeof src, "已有"); }
+        const char *doubt_note = NULL;
+        int doubtful = lookup_doubt(canon, &doubt_note) != NULL;
+        if (doubtful) { name = canon; snprintf(src, sizeof src, "原文"); }
+        else if (existing) { name = existing; snprintf(src, sizeof src, "已有"); }
         else if (alias) { name = alias; snprintf(src, sizeof src, "词表"); }
         else if (hit_zh) { name = hit_zh; snprintf(src, sizeof src, "EH一致"); }
         else if (hit_key) { name = hit_key; snprintf(src, sizeof src, "EH·%s", key); }
+        else if (hit_db) { name = hit_db; snprintf(src, sizeof src, "Danbooru"); }
+        else if (hit_pv) { name = hit_pv; snprintf(src, sizeof src, "Pixiv"); }
         if (!name) {
             name = simp;
             snprintf(src, sizeof src, "%s", strcmp(canon, simp) ? "繁转简" : "原文");
@@ -439,7 +502,9 @@ int main(int argc, char **argv) {
         rows[i].src = xstrdup(src);
         rows[i].count = g_tags[i].count;
         rows[i].eh = eh_hit;
-        rows[i].resolved = (existing != NULL) || (alias != NULL) || eh_hit;
+        rows[i].resolved = (existing != NULL) || (alias != NULL) || eh_hit || (hit_db != NULL) || (hit_pv != NULL);
+        rows[i].doubt = doubtful;
+        rows[i].dnote = doubt_note;
     }
 
     // 2) 同名**不算冲突**：同一个中文名可以对应多个 canonical（NTR/ntr、CG/cg 这类
@@ -457,8 +522,15 @@ int main(int argc, char **argv) {
 
     int named_n = 0, prob_n = 0;
     for (int i = 0; i < g_ntags; i++) {
-        char reasons[256] = "", hint[128] = "";
-        if (has_separator(rows[i].canon)) {
+        char reasons[256] = "", hint[256] = "";
+        if (rows[i].doubt) {
+            snprintf(reasons, sizeof reasons, "译名存疑，暂保留原文");
+            snprintf(hint, sizeof hint, "%s", rows[i].dnote ? rows[i].dnote : "");
+        } else
+        if (!strcmp(rows[i].canon, "vaginal")) {
+            snprintf(reasons, sizeof reasons, "译名有争议：字典=阴道性交，但本库 12 部全部同时带「出產」");
+            snprintf(hint, sizeof hint, "按字典取「阴道性交」，如果本库语境是分娩改成「顺产」");
+        } else if (has_separator(rows[i].canon)) {
             snprintf(reasons, sizeof reasons, "含分隔符（多条标签被塞进一条）");
             snprintf(hint, sizeof hint, "入库前拆开");
         } else if (all_latin(rows[i].canon) && !known_latin(rows[i].canon) &&
