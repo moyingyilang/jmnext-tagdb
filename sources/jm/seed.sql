@@ -1,5 +1,4 @@
 -- JM 源（默认源）标签种子 —— 由 tools/ingest.c 生成，不要手改
--- 来源：9 个贡献包，1699 个作品，10514 条作品-标签，554 个去重标签
 -- 注释里的数字是该标签出现的作品数，用于决定先补哪些译名
 -- 译名/别名请写在 sources/jm/names.sql（不自动翻译，项目规则）
 
@@ -1111,3 +1110,145 @@ INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('1726b00f5f78907386c57af85f7
 INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('1726b00f5f78907386c57af85f7b9545e08c222d','raw','龍');
 INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('64220133fe9bd27ed1e81f74d9b993188aaf5ae5','龍娘','other');  -- 1
 INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('64220133fe9bd27ed1e81f74d9b993188aaf5ae5','raw','龍娘');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('93d63724370bdd4e1721eba5fee563e4b70ceba5','強奸','other');  -- 4
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('93d63724370bdd4e1721eba5fee563e4b70ceba5','raw','強奸');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('bfc969a993bed401bdd1149406e4a955d2635882','ai繪畫','other');  -- 3
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('bfc969a993bed401bdd1149406e4a955d2635882','raw','ai繪畫');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('e4cdc13d63be3d8a84d7aa66b9a45cbffc32f81b','作弊','other');  -- 3
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('e4cdc13d63be3d8a84d7aa66b9a45cbffc32f81b','raw','作弊');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('fa25173e1afc0e825774ff5f9f3844a7469d0119','家庭主婦','other');  -- 3
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('fa25173e1afc0e825774ff5f9f3844a7469d0119','raw','家庭主婦');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('a0ee6ce056d13901fd424eef1b584a0c8f4f3884','成熟','other');  -- 3
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('a0ee6ce056d13901fd424eef1b584a0c8f4f3884','raw','成熟');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('190a2f042d6d2f854d267c00fa1674400e2772db','女仆','other');  -- 2
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('190a2f042d6d2f854d267c00fa1674400e2772db','raw','女仆');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('5417ae55fdfd6127619a1e20ec239b1cbfd7a417','女仆裝','other');  -- 2
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('5417ae55fdfd6127619a1e20ec239b1cbfd7a417','raw','女仆裝');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('9ed5523946d29be793c4c5d9abfdd2c07247862a','幼女','other');  -- 2
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('9ed5523946d29be793c4c5d9abfdd2c07247862a','raw','幼女');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('cab16860272287f404dea580c286f38c1dc7ace7','快速成長','other');  -- 2
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('cab16860272287f404dea580c286f38c1dc7ace7','raw','快速成長');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('f2524b573ce3689f640a69c3f7021056ffe29895','羞辱','other');  -- 2
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('f2524b573ce3689f640a69c3f7021056ffe29895','raw','羞辱');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('f3416199d6aaf469b8bab5c6d74ddbb137c33cf9','AI','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('f3416199d6aaf469b8bab5c6d74ddbb137c33cf9','raw','AI');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('5efbbaa5a44a2ccc182089ba175feb72acbabb84','C94','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('5efbbaa5a44a2ccc182089ba175feb72acbabb84','raw','C94');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('88918d02529e72678b9ddb2f900e13d182c4e325','Cㄕ','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('88918d02529e72678b9ddb2f900e13d182c4e325','raw','Cㄕ');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('b0b19691378ead5abbfd5fa1dd5b427df5c4776b','TSF','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('b0b19691378ead5abbfd5fa1dd5b427df5c4776b','raw','TSF');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('262c38729d5d46d528cdcf4dce9e0f7a9652efce','ai娘','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('262c38729d5d46d528cdcf4dce9e0f7a9652efce','raw','ai娘');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('9ee52d18ad91240d6963c3bd9fa65a97a2b08671','growth','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('9ee52d18ad91240d6963c3bd9fa65a97a2b08671','raw','growth');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('ebf72edf71bec5ecc58c6fec2b87192ed4b70ae9','nipple','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('ebf72edf71bec5ecc58c6fec2b87192ed4b70ae9','raw','nipple');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('4662046ef044d3888d9225a82dbfdcdffe04580e','sph','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('4662046ef044d3888d9225a82dbfdcdffe04580e','raw','sph');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('370bbd3fa86f99a208e010b28aced98620d94216','人外','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('370bbd3fa86f99a208e010b28aced98620d94216','raw','人外');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('3c97512c1c86b68274c3ba71f20c39193a00cee7','傲嬌','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('3c97512c1c86b68274c3ba71f20c39193a00cee7','raw','傲嬌');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('4f5c2ba3aa9869b9f141f00b2f7c920189a7d38a','凌虐','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('4f5c2ba3aa9869b9f141f00b2f7c920189a7d38a','raw','凌虐');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('6f18eba4ef4432703c9eaf2a79388b87ada11128','口爆','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('6f18eba4ef4432703c9eaf2a79388b87ada11128','raw','口爆');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('1840b75823852b7f3decacbe670ab06fccfbb683','哀嚎','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('1840b75823852b7f3decacbe670ab06fccfbb683','raw','哀嚎');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('59a573e747ebf43a8c28c2b44f59b7568e0aac75','哭泣','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('59a573e747ebf43a8c28c2b44f59b7568e0aac75','raw','哭泣');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('ac106e327caa789cdfe192c8249a351f85a92f9d','國漫','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('ac106e327caa789cdfe192c8249a351f85a92f9d','raw','國漫');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('8d9e8c9f9ece3ed6398286ac11746020fb0cfd41','奪舍','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('8d9e8c9f9ece3ed6398286ac11746020fb0cfd41','raw','奪舍');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('7cde3d91828c42f5ec939c45b8d0c1879922c09f','女騎師','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('7cde3d91828c42f5ec939c45b8d0c1879922c09f','raw','女騎師');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('99a4b64d01271c624c24561801b9c1fbb5d12179','威脅','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('99a4b64d01271c624c24561801b9c1fbb5d12179','raw','威脅');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('081611430776d9ceb14dfe659a5380de7c522f29','娼年','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('081611430776d9ceb14dfe659a5380de7c522f29','raw','娼年');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('15b06fd15d8c38888e4837be09c454caca2550d3','子宮拷問','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('15b06fd15d8c38888e4837be09c454caca2550d3','raw','子宮拷問');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('5d7752c1fd5eda9b3a43cf5a5517a63a13b7663e','子宮透視','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('5d7752c1fd5eda9b3a43cf5a5517a63a13b7663e','raw','子宮透視');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('b676ae670f115425b953e43e00cbaf488823a880','寢取','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('b676ae670f115425b953e43e00cbaf488823a880','raw','寢取');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('6164d38b555740cd1a23fa39e1cc28b4c8aa908f','強制高潮','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('6164d38b555740cd1a23fa39e1cc28b4c8aa908f','raw','強制高潮');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('7237ac28e59568b7d351265b23fca47ab2e1b9f5','懸疑','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('7237ac28e59568b7d351265b23fca47ab2e1b9f5','raw','懸疑');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('479b25c7cfb0ab376cf9c629bf27a70a34345158','戰鬥','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('479b25c7cfb0ab376cf9c629bf27a70a34345158','raw','戰鬥');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('ef81fe00684c5716b136e84526bf0ed9a21c4f71','折磨','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('ef81fe00684c5716b136e84526bf0ed9a21c4f71','raw','折磨');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('3afb066565157f00ce6933b09d7e590c732fccc7','拘束','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('3afb066565157f00ce6933b09d7e590c732fccc7','raw','拘束');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('2c7335c430d760818c9a0c51b003359c6554470a','拷問','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('2c7335c430d760818c9a0c51b003359c6554470a','raw','拷問');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('f5d557cd4aa2bf21ec9ab69b4f8f5d73863bab6a','換裝','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('f5d557cd4aa2bf21ec9ab69b4f8f5d73863bab6a','raw','換裝');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('d68276cd0c3678ea7fdc948590368b697823d37f','操媽媽','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('d68276cd0c3678ea7fdc948590368b697823d37f','raw','操媽媽');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('68702163585e0183c88f3560293d1ceee12d1d9e','日文','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('68702163585e0183c88f3560293d1ceee12d1d9e','raw','日文');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('d0f0beba1a199e6edae8c293449c51289905c5c8','木馬','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('d0f0beba1a199e6edae8c293449c51289905c5c8','raw','木馬');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('e85a8130b8dc3bcf34e5ce2f395bf429d28bd0f4','架空歷史','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('e85a8130b8dc3bcf34e5ce2f395bf429d28bd0f4','raw','架空歷史');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('d179e8c8248bd43091ab4347e4420df301bc7589','枷刑','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('d179e8c8248bd43091ab4347e4420df301bc7589','raw','枷刑');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('153685134fc29029ccfeae626673ff260f222f0e','殭屍','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('153685134fc29029ccfeae626673ff260f222f0e','raw','殭屍');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('e28c214ea9767a5b2003767c085b480b19a22c04','母','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('e28c214ea9767a5b2003767c085b480b19a22c04','raw','母');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('331d922f5307e6448367d3145c88259391235b5d','氣味控','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('331d922f5307e6448367d3145c88259391235b5d','raw','氣味控');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('6a4d3bcfb24cf50710d01fb1b414c43a8e39e8aa','泌乳','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('6a4d3bcfb24cf50710d01fb1b414c43a8e39e8aa','raw','泌乳');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('e15754729541b1c176ced5efd8fefb9253e453e2','濃妝','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('e15754729541b1c176ced5efd8fefb9253e453e2','raw','濃妝');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('88d5596cc323cae12dc6812068f44342511848b2','無厘頭','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('88d5596cc323cae12dc6812068f44342511848b2','raw','無厘頭');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('42cf7040c9820af1758843cb41762d9217f2077d','熱血','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('42cf7040c9820af1758843cb41762d9217f2077d','raw','熱血');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('1f87793dbc8e618487cb8d3bd476d5708c5f2622','父子','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('1f87793dbc8e618487cb8d3bd476d5708c5f2622','raw','父子');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('cc193abb938e308ffa08f0c7da14d6bd833f674b','特攝','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('cc193abb938e308ffa08f0c7da14d6bd833f674b','raw','特攝');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('0613f2032f099e90b1531d273808630e00e9d2e3','獨奏','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('0613f2032f099e90b1531d273808630e00e9d2e3','raw','獨奏');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('db71dc9fefed1ad74600654ac83e812d45e5eb49','生肉','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('db71dc9fefed1ad74600654ac83e812d45e5eb49','raw','生肉');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('816c6efcacb7114966c87097dc856860deb4c594','畫冊','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('816c6efcacb7114966c87097dc856860deb4c594','raw','畫冊');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('f0c936366a947b9028cf8eb7df40b5fa5caf4e2b','痛苦','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('f0c936366a947b9028cf8eb7df40b5fa5caf4e2b','raw','痛苦');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('17768f743cf22562cb54940f9dfd13d13c6e9f84','福瑞','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('17768f743cf22562cb54940f9dfd13d13c6e9f84','raw','福瑞');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('b284ed5b4abc0955b7685339b5b1a33d75b21070','禦姐','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('b284ed5b4abc0955b7685339b5b1a33d75b21070','raw','禦姐');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('982a7d43e9e782888d76c1566cc0c273e5b51eaa','綁縛','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('982a7d43e9e782888d76c1566cc0c273e5b51eaa','raw','綁縛');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('b334b53a4c2d85c94bfc2f2150e037d094814bdf','膠衣','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('b334b53a4c2d85c94bfc2f2150e037d094814bdf','raw','膠衣');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('e275246f4a1ae8c94e88d1bd09a3dd91542c3ece','膨乳','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('e275246f4a1ae8c94e88d1bd09a3dd91542c3ece','raw','膨乳');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('8a4e2f1e47e488b3b9ce82811ffe4f54ac45af4d','舔腋下','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('8a4e2f1e47e488b3b9ce82811ffe4f54ac45af4d','raw','舔腋下');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('1546e6408631692ff1f5e5570433e11b80f7d5fe','舔腳底','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('1546e6408631692ff1f5e5570433e11b80f7d5fe','raw','舔腳底');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('d085b1ed0d5f03feae2510ed2bb77814603391b8','舔舐','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('d085b1ed0d5f03feae2510ed2bb77814603391b8','raw','舔舐');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('b947d733ac1c497c70b8ed4f9fc28ff709f9f538','舞蹈','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('b947d733ac1c497c70b8ed4f9fc28ff709f9f538','raw','舞蹈');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('5c2f97bcb4c7673569c85a2a486e3e9bcc665e77','輸卵管插入','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('5c2f97bcb4c7673569c85a2a486e3e9bcc665e77','raw','輸卵管插入');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('858a77937572b00c20084bf59ec40d59635cb9ce','連體絲襪','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('858a77937572b00c20084bf59ec40d59635cb9ce','raw','連體絲襪');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('d4dac6b6e980d6bff27f808fddb05644d2c4a4dc','長襪','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('d4dac6b6e980d6bff27f808fddb05644d2c4a4dc','raw','長襪');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('6226690fa3c126f026845c6ed6f1aa2c793a6146','陰蒂增長','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('6226690fa3c126f026845c6ed6f1aa2c793a6146','raw','陰蒂增長');
+INSERT OR IGNORE INTO tag(id,canonical,kind) VALUES('44aee4bbdea873605ed2192c045946492bc5e87c','龍傲天','other');  -- 1
+INSERT OR IGNORE INTO tag_name(tag_id,locale,name) VALUES('44aee4bbdea873605ed2192c045946492bc5e87c','raw','龍傲天');

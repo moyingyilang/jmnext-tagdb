@@ -418,7 +418,7 @@ static int has_separator(const char *s) {
 static int known_latin(const char *s) {
     static const char *ok[] = {"CG", "CG集", "CG圖集", "3D", "SM", "TS", "BL", "BBW",
                                "JK", "OL", "BBC", "NTR", "NTU", "VTuber", "Vtuber",
-                               "AI生成", "AI繪圖", "AI繪畫", "AI翻譯", "AI绘图", "ai"};
+                               "AI生成", "AI繪圖", "AI繪畫", "AI翻譯", "AI绘图", "ai", "AI"};
     for (size_t i = 0; i < sizeof ok / sizeof ok[0]; i++)
         if (!strcmp(ok[i], s)) return 1;
     if (s[0] == 'C') {   // C76 / C93 / C108 …
