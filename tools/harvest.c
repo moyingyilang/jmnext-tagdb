@@ -680,24 +680,40 @@ static char *extract_tags(cJSON *payload) {
     cJSON *arr = cJSON_CreateArray();
     cJSON *seen[512];
     int nseen = 0;
-    if (cJSON_IsArray(tags)) {
+    // 服务端两种形态：数组，或 "a,b,c" 逗号串；个别作品还会用换行分隔，
+    // 甚至把多条标签塞进数组的一个元素里。统一按 , \n \r 再拆一次，
+    // 否则会收进 `"大屁股,大胸,..."` 这种整条脏标签。
+    char *buf = NULL;
+    if (cJSON_IsString(tags)) {
+        buf = xstrdup(tags->valuestring);
+    } else if (cJSON_IsArray(tags)) {
         cJSON *t;
         cJSON_ArrayForEach(t, tags) {
             if (!cJSON_IsString(t)) continue;
+            if (!buf) buf = xstrdup(t->valuestring);
+            else {
+                char *nb = NULL;
+                if (asprintf(&nb, "%s\n%s", buf, t->valuestring) > 0) { free(buf); buf = nb; }
+            }
+        }
+    }
+    if (buf) {
+        char *save = NULL;
+        for (char *tok = strtok_r(buf, ",\n\r", &save); tok; tok = strtok_r(NULL, ",\n\r", &save)) {
+            while (*tok == ' ' || *tok == '\t') tok++;
+            size_t L = strlen(tok);
+            while (L && (tok[L - 1] == ' ' || tok[L - 1] == '\t')) tok[--L] = 0;
+            if (!L || L > 120) continue;
+            bool ctrl = false;
+            for (size_t i = 0; i < L; i++) if ((unsigned char)tok[i] < 0x20) { ctrl = true; break; }
+            if (ctrl) continue;
             bool dup = false;
             for (int i = 0; i < nseen; i++)
-                if (strcmp(seen[i]->valuestring, t->valuestring) == 0) { dup = true; break; }
+                if (strcmp(seen[i]->valuestring, tok) == 0) { dup = true; break; }
             if (dup) continue;
-            if (nseen < 512) { seen[nseen++] = t; cJSON_AddItemToArray(arr, cJSON_CreateString(t->valuestring)); }
+            if (nseen < 512) { seen[nseen++] = cJSON_CreateString(tok); cJSON_AddItemToArray(arr, seen[nseen-1]); }
         }
-    } else if (cJSON_IsString(tags)) {
-        char *copy = xstrdup(tags->valuestring);
-        char *save = NULL;
-        for (char *tok = strtok_r(copy, ",", &save); tok; tok = strtok_r(NULL, ",", &save)) {
-            while (*tok == ' ') tok++;
-            if (*tok) cJSON_AddItemToArray(arr, cJSON_CreateString(tok));
-        }
-        free(copy);
+        free(buf);
     }
     char *out = cJSON_PrintUnformatted(arr);
     cJSON_Delete(arr);

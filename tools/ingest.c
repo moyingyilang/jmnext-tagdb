@@ -50,19 +50,48 @@ static char *json_escape(const char *s) {
     return out;
 }
 
+// 标签清洗：服务端偶尔把多条标签塞进一个字符串（逗号或换行分隔），
+// 历史上收进过 `"大屁股,大胸,..."` 与 `"冒險\n後宮"` 这种整条标签。
+// 这里统一按 , \n \r 拆开、去首尾空白、丢空串与控制字符，再逐条入库。
+static void add_tag_piece(const char *aid, const char *start, size_t len) {
+    while (len && (start[0] == ' ' || start[0] == '\t')) { start++; len--; }
+    while (len && (start[len - 1] == ' ' || start[len - 1] == '\t')) len--;
+    if (!len || len > 120) return;
+    char tmp[128];
+    size_t n = len < sizeof tmp - 1 ? len : sizeof tmp - 1;
+    memcpy(tmp, start, n);
+    tmp[n] = 0;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)tmp[i];
+        if (c < 0x20) return;   // 残留控制字符，整条丢弃
+    }
+    sqlite3_stmt *q;
+    exec_sql("BEGIN");
+    if (sqlite3_prepare_v2(db, "INSERT OR IGNORE INTO works(aid,tag) VALUES(?1,?2)", -1, &q, NULL) == SQLITE_OK) {
+        sqlite3_bind_text(q, 1, aid, -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(q, 2, tmp, -1, SQLITE_TRANSIENT);
+        sqlite3_step(q);
+        sqlite3_finalize(q);
+    }
+    exec_sql("COMMIT");
+}
+
 static void add_work(const char *aid, cJSON *tags) {
     cJSON *t;
     cJSON_ArrayForEach(t, tags) {
         if (!cJSON_IsString(t) || !t->valuestring[0]) continue;
-        sqlite3_stmt *q;
-        exec_sql("BEGIN");
-        if (sqlite3_prepare_v2(db, "INSERT OR IGNORE INTO works(aid,tag) VALUES(?1,?2)", -1, &q, NULL) == SQLITE_OK) {
-            sqlite3_bind_text(q, 1, aid, -1, SQLITE_TRANSIENT);
-            sqlite3_bind_text(q, 2, t->valuestring, -1, SQLITE_TRANSIENT);
-            sqlite3_step(q);
-            sqlite3_finalize(q);
+        const char *s = t->valuestring;
+        size_t seg = 0;
+        for (size_t i = 0;; i++) {
+            char c = s[i];
+            if (c == ',' || c == '\n' || c == '\r' || c == 0) {
+                if (seg) add_tag_piece(aid, s + i - seg, seg);
+                if (!c) break;
+                seg = 0;
+            } else {
+                seg++;
+            }
         }
-        exec_sql("COMMIT");
     }
 }
 
